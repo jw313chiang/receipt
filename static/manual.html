@@ -717,23 +717,35 @@ pip download openpyxl -d vendor</pre>
         <div class="ans">因為舊版系統可能仍在背景佔用 <code>8765</code> 連接埠！請先在原本網頁右上角點紅色「<strong>⏻ 結束</strong>」關閉舊伺服器，再重新雙擊新版程式（<code>啟動-Mac.command</code>／<code>啟動-Windows.bat</code> 或新版 <code>.app</code>），並於瀏覽器按 <kbd>⌘</kbd>+<kbd>R</kbd>（Windows 按 <kbd>F5</kbd>）重新整理即可。</div>
       </details>
       <details class="faq">
-        <summary>Q2：點「🖨 儲存並開啟 Excel 列印」時，系統自動下載了檔案而不是直接開 Excel？</summary>
+        <summary>Q2：Windows 執行免安裝版或重裝後，出現 <code>No such file or directory ... _internal\static\index.html</code> 怎麼辦？</summary>
+        <div class="ans">
+          這是因為先前的安裝版（位於 <code>AppData\Local\Programs\核銷憑證管理系統</code>）在背景仍未結束卻已被移除／更新，或是免安裝 <code>.zip</code> 未完整解壓縮就直接點執行。請依下列步驟 10 秒排除：
+          <ol style="margin:6px 0 0">
+            <li>按 <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>Esc</kbd> 開啟 Windows「<strong>工作管理員</strong>」。</li>
+            <li>在「處理程序」或「詳細資料」找到 <code>核銷憑證管理系統.exe</code> → 按右鍵選「<strong>結束工作</strong>」（若有多個請全部結束）。</li>
+            <li>確認免安裝版 <code>.zip</code> 已按右鍵選「<strong>解壓縮全部</strong>」（切勿在壓縮檔預覽內直接點執行），並確認解壓後目錄內 <code>_internal\static\index.html</code> 存在。</li>
+            <li>重新雙擊解壓資料夾內的 <code>核銷憑證管理系統.exe</code> 即可正常開啟。</li>
+          </ol>
+        </div>
+      </details>
+      <details class="faq">
+        <summary>Q3：點「🖨 儲存並開啟 Excel 列印」時，系統自動下載了檔案而不是直接開 Excel？</summary>
         <div class="ans">這代表檔案<strong>已成功產出並存於 <code>輸出檔案/</code></strong>，但電腦目前未設定 <code>.xlsx</code> 的預設開啟軟體（例如未安裝 Microsoft Excel、Numbers 或 LibreOffice）。系統已貼心為您啟動保底自動下載並開啟資料夾，您可直接從下載列點開或用試算表軟體開啟列印。</div>
       </details>
       <details class="faq">
-        <summary>Q3：打開匯出的 Excel 時，金額合計欄位顯示 0 或未更新？</summary>
+        <summary>Q4：打開匯出的 Excel 時，金額合計欄位顯示 0 或未更新？</summary>
         <div class="ans">檔案內已包含正確公式並設定開檔自動重算。若使用舊版 Office／WPS 遇到保護模式，請點上方黃色橫條「<strong>啟用編輯</strong>」，或按鍵盤 <kbd>F9</kbd> 強制重算工作表即可正常顯示。</div>
       </details>
       <details class="faq">
-        <summary>Q4：為什麼列印出來的憑證左上角「憑證編號（A5）」是空白的？</summary>
+        <summary>Q5：為什麼列印出來的憑證左上角「憑證編號（A5）」是空白的？</summary>
         <div class="ans">這是依學校會計核銷規定特地設計的功能：紙本憑證編號由主計／會計室統一編填，因此系統固定留空；流水號與日期編號則用於系統管理與 Excel 檔名。</div>
       </details>
       <details class="faq">
-        <summary>Q5：雙擊啟動後瀏覽器沒有自動跳出來？</summary>
+        <summary>Q6：雙擊啟動後瀏覽器沒有自動跳出來？</summary>
         <div class="ans">請手動打開 Chrome、Edge 或 Safari，在網址列輸入 <code>http://127.0.0.1:8765/</code> 即可進入系統。若終端機顯示「連接埠 8765 已被使用」，代表系統已在背景執行中，直接開該網址即可使用。</div>
       </details>
       <details class="faq">
-        <summary>Q6：如何正確關閉系統？</summary>
+        <summary>Q7：如何正確關閉系統？</summary>
         <div class="ans">請點網頁右上角紅色「<strong>⏻ 結束</strong>」按鈕，系統會先檢查有無未儲存修改，確認後安全關閉資料庫與背景伺服器。直接關掉瀏覽器分頁不會關閉背景程式。</div>
       </details>
 
