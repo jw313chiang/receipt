@@ -1,0 +1,1758 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>核銷憑證管理系統</title>
+<style>
+  :root {
+    /* 色彩系統 */
+    --b:#dce3ec; --b2:#cbd5e1; --bg:#f3f5f9; --card:#ffffff;
+    --pri:#1d6fe2; --pri-h:#155cc0; --pri-soft:#e8f1fd;
+    --dan:#cf222e; --dan-soft:#ffebe9;
+    --txt:#1e293b; --muted:#64748b; --hdr:#1b263b;
+
+    /* 流體字體階層（隨解析度平滑縮放：手機／平板 -> 一般筆電 -> 2K/4K 大螢幕） */
+    --fs-xs:clamp(11px, 0.56rem + 0.2vw, 14px);
+    --fs-sm:clamp(12px, 0.62rem + 0.22vw, 15.5px);
+    --fs-base:clamp(14px, 0.72rem + 0.26vw, 18px);
+    --fs-md:clamp(15px, 0.76rem + 0.28vw, 19.5px);
+    --fs-lg:clamp(16px, 0.82rem + 0.36vw, 22.5px);
+    --fs-xl:clamp(19px, 0.96rem + 0.5vw, 28px);
+    --fs-2xl:clamp(20px, 1.0rem + 0.62vw, 32px);
+
+    /* 流體間距、元件高度與彈性版面寬度 */
+    --pad-page-y:clamp(12px, 0.55rem + 0.55vw, 28px);
+    --pad-page-x:clamp(12px, 0.55rem + 1.1vw, 38px);
+    --pad-card:clamp(12px, 0.58rem + 0.52vw, 24px);
+    --gap:clamp(8px, 0.42rem + 0.42vw, 18px);
+    --gap-sm:clamp(5px, 0.28rem + 0.24vw, 10px);
+    --ctrl-h:clamp(34px, 1.7rem + 0.55vw, 44px);
+    --ctrl-h-sm:clamp(28px, 1.42rem + 0.4vw, 36px);
+    --side-w:clamp(260px, 22vw, 380px);
+    --form-max:clamp(980px, 78vw, 1540px);
+    --ana-max:clamp(1140px, 88vw, 1800px);
+  }
+  * { box-sizing:border-box; }
+  body {
+    margin:0; font-family:"Microsoft JhengHei","PingFang TC","Noto Sans TC",sans-serif;
+    font-size:var(--fs-base); color:var(--txt); background:var(--bg);
+    height:100vh; height:100dvh; display:flex; flex-direction:column; overflow:hidden;
+  }
+
+  /* 頂部主導覽列 */
+  header {
+    background:var(--hdr); color:#fff;
+    padding:clamp(7px, 0.35rem + 0.3vw, 13px) clamp(12px, 0.6rem + 0.8vw, 24px);
+    display:flex; align-items:center; gap:8px 12px; flex-wrap:wrap; flex-shrink:0;
+    box-shadow:0 1px 4px #0002; z-index:30;
+  }
+  .brand { display:flex; align-items:baseline; gap:8px; margin-right:4px; }
+  .brand h1 { font-size:var(--fs-lg); margin:0; letter-spacing:.5px; white-space:nowrap; }
+  .brand .ver { font-size:var(--fs-xs); color:#94a3b8; background:#ffffff14; padding:1px 7px; border-radius:10px; }
+
+  .tabs { display:flex; background:#ffffff14; padding:3px; border-radius:8px; gap:4px; }
+  .tabs button {
+    border:none; background:transparent; color:#cbd5e1;
+    padding:clamp(5px, 0.25rem + 0.2vw, 8px) clamp(12px, 0.6rem + 0.5vw, 20px);
+    min-height:var(--ctrl-h-sm);
+    border-radius:6px; font-weight:600; font-size:var(--fs-sm); cursor:pointer;
+  }
+  .tabs button:hover { color:#fff; background:#ffffff18; }
+  .tabs button.active { background:#fff; color:var(--hdr); box-shadow:0 1px 3px #0003; }
+
+  .tools { margin-left:auto; display:flex; gap:6px; align-items:center; flex-wrap:wrap; }
+  .tools button, .tools a.btn {
+    display:inline-flex; align-items:center; justify-content:center; gap:4px;
+    background:#ffffff14; color:#e2e8f0; border:1px solid #ffffff22;
+    padding:5px clamp(9px, 0.4rem + 0.35vw, 14px); min-height:var(--ctrl-h-sm);
+    font-size:var(--fs-sm); border-radius:6px; cursor:pointer; text-decoration:none;
+    white-space:nowrap; transition:background .12s, border-color .12s, color .12s;
+  }
+  .tools button:hover, .tools a.btn:hover { background:#ffffff28; color:#fff; }
+  .tools a.btn {
+    background:#38bdf824; color:#e0f2fe; border-color:#38bdf866; font-weight:600;
+  }
+  .tools a.btn:hover { background:#0284c7; color:#fff; border-color:#0284c7; }
+  .tools button.quit { color:#fecaca; border-color:#f8717144; }
+  .tools button.quit:hover { background:#dc2626; color:#fff; border-color:#dc2626; }
+
+  /* 通用表單與按鈕元件 */
+  button, a.btn {
+    font:inherit; font-size:var(--fs-base);
+    padding:clamp(5px, 0.25rem + 0.2vw, 8px) clamp(11px, 0.5rem + 0.4vw, 16px);
+    min-height:var(--ctrl-h);
+    border-radius:7px; border:1px solid var(--b2);
+    background:#fff; color:var(--txt); cursor:pointer; white-space:nowrap;
+    display:inline-flex; align-items:center; justify-content:center; gap:4px;
+    text-decoration:none; transition:background .12s, border-color .12s, opacity .12s;
+  }
+  button:hover:not(:disabled) { background:#f8fafc; border-color:#94a3b8; }
+  button:disabled { opacity:.5; cursor:not-allowed; }
+  button.pri { background:var(--pri); color:#fff; border-color:var(--pri); font-weight:600; }
+  button.pri:hover:not(:disabled) { background:var(--pri-h); border-color:var(--pri-h); }
+  button.soft { background:var(--pri-soft); color:var(--pri); border-color:#bfd7fa; font-weight:600; }
+  button.soft:hover:not(:disabled) { background:#d8e8fc; }
+  button.dan { color:var(--dan); border-color:#f1c0c4; }
+  button.dan:hover:not(:disabled) { background:var(--dan-soft); border-color:var(--dan); }
+  button.sm {
+    padding:clamp(3px, 0.18rem + 0.15vw, 6px) clamp(8px, 0.4rem + 0.25vw, 12px);
+    min-height:var(--ctrl-h-sm); font-size:var(--fs-sm);
+  }
+  input, textarea, select {
+    font:inherit; font-size:var(--fs-base);
+    padding:clamp(6px, 0.28rem + 0.22vw, 9px) clamp(8px, 0.35rem + 0.25vw, 12px);
+    min-height:var(--ctrl-h);
+    border:1px solid var(--b2); border-radius:7px;
+    width:100%; background:#fff; color:var(--txt);
+  }
+  input:focus, textarea:focus, select:focus {
+    outline:none; border-color:var(--pri); box-shadow:0 0 0 3px #1d6fe222;
+  }
+  textarea { resize:vertical; min-height:clamp(60px, 3.2rem + 1.2vw, 90px); }
+  .hint { font-size:var(--fs-xs); color:var(--muted); }
+
+  /* 分頁容器 */
+  .view { flex:1; min-height:0; display:none; position:relative; }
+  .view.active { display:flex; }
+
+  /* ================= 分頁一：核銷登記 ================= */
+  .sideBackdrop {
+    display:none; position:absolute; inset:0; background:#0f172a4d; z-index:20;
+  }
+  #side {
+    width:var(--side-w); flex-shrink:0; border-right:1px solid var(--b);
+    display:flex; flex-direction:column; background:#fff; z-index:25;
+  }
+  #entryView.side-collapsed #side { display:none; }
+  #entryView.side-collapsed .formInner { max-width:clamp(1060px, 86vw, 1680px); }
+
+  #side .actions { padding:clamp(10px, 0.5rem + 0.35vw, 15px); border-bottom:1px solid var(--b); display:flex; gap:var(--gap-sm); align-items:center; }
+  #side .actions .newbtn { flex:1; font-size:var(--fs-base); }
+  #side .sideCloseBtn { padding:4px 8px; color:var(--muted); }
+  #side .filter { padding:clamp(8px, 0.4rem + 0.3vw, 12px); border-bottom:1px solid var(--b); display:flex; gap:6px; background:#f8fafc; }
+  #side .filter select { width:clamp(102px, 8vw, 132px); flex-shrink:0; padding:5px 8px; font-size:var(--fs-sm); min-height:var(--ctrl-h-sm); }
+  #side .filter input { padding:5px 9px; font-size:var(--fs-sm); min-height:var(--ctrl-h-sm); }
+  #list { flex:1; overflow:auto; }
+  .row {
+    padding:clamp(9px, 0.45rem + 0.3vw, 14px) clamp(10px, 0.5rem + 0.35vw, 15px);
+    border-bottom:1px solid #eef2f6; cursor:pointer;
+    display:flex; gap:8px; align-items:flex-start; border-left:3px solid transparent;
+  }
+  .row:hover { background:#f8fafc; }
+  .row.active { background:var(--pri-soft); border-left-color:var(--pri); }
+  .row .maininfo { min-width:0; flex:1; }
+  .row .t { font-weight:600; font-size:var(--fs-sm); line-height:1.38; word-break:break-word; }
+  .row .s { font-size:var(--fs-xs); color:var(--muted); margin-top:4px; display:flex; flex-wrap:wrap; gap:4px; align-items:center; }
+  .row .amt { margin-left:auto; white-space:nowrap; font-weight:700; font-variant-numeric:tabular-nums; color:#0f172a; font-size:var(--fs-sm); }
+  .tag { display:inline-block; background:#e2e8f0; color:#334155; border-radius:4px; padding:1px 6px; font-size:var(--fs-xs); font-weight:600; }
+  .tag.ser { background:#dbeafe; color:#1d4ed8; margin-right:5px; }
+  .tag.cat { background:#dcfce7; color:#166534; }
+  #side .foot { padding:8px 12px; border-top:1px solid var(--b); background:#f8fafc; font-size:var(--fs-xs); color:var(--muted); display:flex; justify-content:space-between; gap:8px; }
+
+  /* 表單區 */
+  #formWrap { flex:1; display:flex; flex-direction:column; min-width:0; min-height:0; }
+  #form { flex:1; overflow:auto; padding:var(--pad-page-y) var(--pad-page-x) calc(var(--pad-page-y) + 8px); }
+  .formInner { max-width:var(--form-max); width:100%; margin:0 auto; }
+
+  .recHeader {
+    display:flex; align-items:center; gap:10px 14px; flex-wrap:wrap;
+    margin-bottom:var(--gap); padding:clamp(9px, 0.45rem + 0.3vw, 14px) var(--pad-card); background:#fff;
+    border:1px solid var(--b); border-radius:10px;
+  }
+  .sideToggle { font-weight:600; color:#334155; background:#f8fafc; }
+  .sideToggle.active { background:var(--pri-soft); color:var(--pri); border-color:#bfd7fa; }
+  .sideBadge {
+    display:inline-block; background:#cbd5e166; color:inherit; border-radius:10px;
+    padding:0 6px; font-size:var(--fs-xs); font-variant-numeric:tabular-nums;
+  }
+  .recHeader .mode { font-weight:700; font-size:var(--fs-md); color:var(--hdr); }
+  .recHeader .metaChips { display:flex; gap:8px 14px; flex-wrap:wrap; font-size:var(--fs-sm); color:var(--muted); align-items:center; }
+  .recHeader .metaChips b { color:var(--pri); font-size:var(--fs-md); font-variant-numeric:tabular-nums; }
+  .dirty { display:none; color:var(--dan); background:var(--dan-soft); font-size:var(--fs-xs); font-weight:600; padding:2px 9px; border-radius:12px; }
+  .dirty.on { display:inline-block; }
+
+  .card {
+    background:var(--card); border:1px solid var(--b); border-radius:10px;
+    padding:var(--pad-card); margin-bottom:var(--gap); box-shadow:0 1px 2px #0f172a08;
+  }
+  .cardHead {
+    display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:var(--gap);
+    padding-bottom:8px; border-bottom:1px solid #eef2f6;
+  }
+  .stepNo {
+    width:clamp(22px, 1.15rem + 0.35vw, 28px); height:clamp(22px, 1.15rem + 0.35vw, 28px);
+    border-radius:50%; background:var(--pri); color:#fff;
+    font-size:var(--fs-xs); font-weight:700; display:inline-flex; align-items:center; justify-content:center; flex-shrink:0;
+  }
+  .cardHead h2 { margin:0; font-size:var(--fs-md); font-weight:700; color:var(--hdr); }
+  .cardHead .right { margin-left:auto; font-size:var(--fs-xs); color:var(--muted); }
+
+  .fgrid { display:grid; grid-template-columns:repeat(12, minmax(0, 1fr)); gap:var(--gap); }
+  .col-12 { grid-column:span 12; }
+  .col-8 { grid-column:span 8; }
+  .col-7 { grid-column:span 7; }
+  .col-6 { grid-column:span 6; }
+  .col-5 { grid-column:span 5; }
+  .col-4 { grid-column:span 4; }
+  .col-3 { grid-column:span 3; }
+
+  .fld { display:flex; flex-direction:column; gap:5px; font-size:var(--fs-sm); font-weight:600; color:#475569; min-width:0; }
+  .fld .req { color:var(--dan); margin-left:2px; }
+  .fld .subhint { font-weight:400; font-size:var(--fs-xs); color:var(--muted); margin-left:4px; }
+
+  .dateGroup { display:flex; align-items:center; gap:var(--gap-sm); flex-wrap:wrap; }
+  .dateGroup input { text-align:center; padding:6px 4px; }
+  .dateGroup .y { width:clamp(68px, 4.8vw, 94px); }
+  .dateGroup .md { width:clamp(50px, 3.8vw, 70px); }
+  .dateGroup span { color:var(--muted); font-size:var(--fs-sm); }
+
+  .selrow { display:flex; gap:var(--gap-sm); min-width:0; }
+  .selrow select { flex:1; min-width:0; }
+  .selrow button { padding:5px 10px; font-size:var(--fs-xs); flex-shrink:0; }
+
+  /* 表格防爆版容器與樣式 */
+  .tblWrap { width:100%; overflow-x:auto; -webkit-overflow-scrolling:touch; }
+  table.tbl { border-collapse:collapse; width:100%; }
+  table.tbl.itemsTbl { min-width:620px; }
+  table.tbl.grpTbl { min-width:520px; }
+  table.tbl.detTbl { min-width:700px; }
+  table.tbl th, table.tbl td { border:1px solid var(--b); padding:clamp(4px, 0.2rem + 0.18vw, 7px); font-size:var(--fs-base); }
+  table.tbl th { background:#f8fafc; font-size:var(--fs-sm); font-weight:600; color:#475569; padding:clamp(6px, 0.3rem + 0.2vw, 10px) 6px; white-space:nowrap; }
+  table.tbl td input { border:none; border-radius:4px; padding:6px 7px; min-height:clamp(30px, 1.5rem + 0.45vw, 38px); background:transparent; }
+  table.tbl td input:focus { background:#f8fbff; box-shadow:inset 0 0 0 1.5px var(--pri); }
+  table.tbl td.num { text-align:right; padding-right:8px; font-variant-numeric:tabular-nums; white-space:nowrap; }
+  table.tbl td.idx { text-align:center; color:var(--muted); font-size:var(--fs-sm); background:#fafbfc; }
+  td button.x { border:none; background:none; color:#94a3b8; padding:3px 7px; min-height:28px; border-radius:5px; }
+  td button.x:hover { color:var(--dan); background:var(--dan-soft); }
+
+  .itembar { display:flex; gap:8px; align-items:center; margin-top:10px; flex-wrap:wrap; }
+  .totalBox { margin-left:auto; font-size:var(--fs-lg); font-weight:700; color:var(--hdr); }
+  .totalBox span { font-size:var(--fs-xl); color:var(--pri); font-variant-numeric:tabular-nums; margin:0 4px; }
+
+  details.adv { margin-top:12px; border:1px dashed var(--b2); border-radius:8px; padding:9px 13px; background:#fafbfc; }
+  details.adv summary { cursor:pointer; font-size:var(--fs-sm); color:#475569; font-weight:600; user-select:none; }
+  details.adv[open] summary { margin-bottom:10px; }
+
+  /* 底部固定操作列 */
+  #actionBar {
+    background:#fff; border-top:1px solid var(--b);
+    padding:clamp(8px, 0.4rem + 0.3vw, 14px) var(--pad-page-x);
+    display:flex; gap:var(--gap-sm); align-items:center; flex-wrap:wrap; flex-shrink:0;
+    box-shadow:0 -2px 6px #0f172a08;
+  }
+  #actionBar .spacer { flex:1; }
+  #actionBar .status { font-size:var(--fs-xs); color:var(--muted); }
+
+  /* ================= 分頁二：統計分析 ================= */
+  #analyticsView { flex-direction:column; overflow:auto; padding:var(--pad-page-y) var(--pad-page-x) calc(var(--pad-page-y) + 12px); }
+  .anaInner { max-width:var(--ana-max); width:100%; margin:0 auto; }
+  .printHeader { display:none; }
+
+  .presetBar {
+    display:flex; gap:8px; align-items:center; flex-wrap:wrap;
+    background:#fff; border:1px solid var(--b); border-radius:10px;
+    padding:clamp(9px, 0.45rem + 0.3vw, 14px) var(--pad-card); margin-bottom:var(--gap);
+  }
+  .presetBar .lbl { font-size:var(--fs-sm); font-weight:700; color:var(--hdr); margin-right:4px; }
+  .pchip {
+    display:inline-flex; align-items:center; gap:5px; background:#f1f5f9; border:1px solid #cbd5e1;
+    border-radius:18px; padding:4px 12px; font-size:var(--fs-sm); cursor:pointer; color:#334155;
+  }
+  .pchip:hover { background:#e2e8f0; }
+  .pchip:focus-visible { outline:2px solid var(--pri); outline-offset:1px; }
+  .pchip.active { background:var(--pri); color:#fff; border-color:var(--pri); font-weight:600; }
+  .pchip .pdel {
+    border:none; background:none; color:inherit; opacity:.65; padding:0 3px; min-height:0;
+    font-size:var(--fs-xs); cursor:pointer;
+  }
+  .pchip .pdel:hover { opacity:1; background:transparent; }
+
+  .checkPills { display:flex; flex-wrap:wrap; gap:6px; margin-top:2px; }
+  .pill {
+    display:inline-flex; align-items:center; gap:5px;
+    padding:clamp(4px, 0.2rem + 0.15vw, 6px) clamp(10px, 0.45rem + 0.3vw, 14px);
+    font-size:var(--fs-sm); font-weight:500;
+    border:1px solid var(--b2); border-radius:18px; background:#fff; cursor:pointer; user-select:none;
+  }
+  .pill input { width:auto; min-height:0; margin:0; accent-color:var(--pri); }
+  .pill:has(input:checked) { background:var(--pri-soft); border-color:var(--pri); color:var(--pri); font-weight:600; }
+
+  .quickDates { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:8px; }
+  .quickDates button { padding:4px 11px; min-height:var(--ctrl-h-sm); font-size:var(--fs-xs); border-radius:15px; }
+
+  .anaActionRow {
+    display:flex; gap:var(--gap-sm); align-items:center; flex-wrap:wrap;
+    margin-top:var(--gap); padding-top:12px; border-top:1px solid #eef2f6;
+  }
+  .anaActionRow .exportBtn { margin-left:auto; }
+
+  .kpis { display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:var(--gap); margin-bottom:var(--gap); }
+  .kpi {
+    background:#fff; border:1px solid var(--b); border-radius:10px; padding:var(--pad-card);
+    box-shadow:0 1px 2px #0f172a06; min-width:0;
+  }
+  .kpi .klabel { font-size:var(--fs-xs); color:var(--muted); font-weight:600; }
+  .kpi .kval { font-size:var(--fs-2xl); font-weight:700; color:var(--hdr); margin-top:4px; font-variant-numeric:tabular-nums; word-break:break-word; }
+  .kpi.hi .kval { color:var(--pri); }
+
+  .barTrack { background:#e2e8f0; border-radius:6px; height:clamp(9px, 0.45rem + 0.25vw, 13px); width:100%; overflow:hidden; min-width:90px; }
+  .barFill { background:linear-gradient(90deg, #3b82f6, #1d4ed8); height:100%; border-radius:6px; }
+  tr.grpRow { cursor:pointer; }
+  tr.grpRow:hover td { background:#f1f5f9; }
+  tr.grpRow.picked td { background:var(--pri-soft); font-weight:600; }
+
+  .condBanner {
+    background:#eff6ff; border:1px solid #bfdbfe; color:#1e40af; border-radius:8px;
+    padding:9px 14px; font-size:var(--fs-sm); margin-bottom:var(--gap);
+    display:flex; align-items:center; gap:8px; flex-wrap:wrap;
+  }
+
+  /* 簡潔視覺引導圖形元件 */
+  .brandIcon {
+    width:clamp(26px, 1.5rem + 0.4vw, 34px); height:clamp(26px, 1.5rem + 0.4vw, 34px);
+    border-radius:8px; background:linear-gradient(135deg, #3b82f6, #1d4ed8);
+    display:inline-flex; align-items:center; justify-content:center; flex-shrink:0;
+    box-shadow:0 2px 8px #1d4ed855;
+  }
+  .brandIcon svg { width:62%; height:62%; stroke:#fff; fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+  .guideFlow {
+    display:grid; grid-template-columns:1fr auto 1fr auto 1fr; align-items:center;
+    gap:clamp(6px, 0.4rem + 0.4vw, 12px);
+    background:linear-gradient(135deg, #ffffff 0%, #f1f7ff 100%);
+    border:1px solid #d7e5f8; border-radius:12px;
+    padding:clamp(9px, 0.45rem + 0.35vw, 14px) clamp(12px, 0.65rem + 0.45vw, 18px);
+    margin-bottom:var(--gap);
+    box-shadow:0 1px 3px #0f172a08;
+  }
+  .gStep {
+    display:flex; align-items:center; gap:10px; padding:6px 10px; border-radius:9px;
+    background:#fff; border:1px solid #e2e8f0; cursor:pointer; text-align:left;
+    transition:border-color .16s ease, box-shadow .16s ease, transform .14s ease;
+    min-width:0;
+  }
+  .gStep:hover { border-color:#93c5fd; box-shadow:0 2px 8px #2563eb14; transform:translateY(-1px); }
+  .gStep .gIco {
+    width:clamp(30px, 1.7rem + 0.35vw, 36px); height:clamp(30px, 1.7rem + 0.35vw, 36px);
+    border-radius:9px; background:#eff6ff; color:#1d4ed8;
+    display:inline-flex; align-items:center; justify-content:center; flex-shrink:0;
+    transition:background .18s ease, color .18s ease;
+  }
+  .gStep .gIco svg { width:56%; height:56%; stroke:currentColor; fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+  .gStep .gTxt { min-width:0; }
+  .gStep .gTitle { font-size:var(--fs-sm); font-weight:700; color:var(--hdr); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .gStep .gSub { font-size:var(--fs-xs); color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .gStep.done { border-color:#bbf7d0; background:#f0fdf4; }
+  .gStep.done .gIco { background:#16a34a; color:#fff; }
+  .gStep.done .gTitle { color:#166534; }
+  .gArrow { color:#94a3b8; display:inline-flex; align-items:center; justify-content:center; flex-shrink:0; }
+  .gArrow svg { width:18px; height:18px; stroke:currentColor; fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+  .anaGuide {
+    display:flex; align-items:center; gap:12px; flex-wrap:wrap;
+    background:linear-gradient(135deg, #ffffff 0%, #eff6ff 100%);
+    border:1px solid #d7e5f8; border-radius:12px;
+    padding:clamp(10px, 0.5rem + 0.35vw, 14px) clamp(12px, 0.7rem + 0.45vw, 18px);
+    margin-bottom:var(--gap);
+  }
+  .anaGuide .agIco {
+    width:36px; height:36px; border-radius:10px; background:#dbeafe; color:#1d4ed8;
+    display:inline-flex; align-items:center; justify-content:center; flex-shrink:0;
+  }
+  .anaGuide .agIco svg { width:20px; height:20px; stroke:currentColor; fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+  .anaGuide .agBody { flex:1; min-width:220px; font-size:var(--fs-sm); color:#334155; line-height:1.45; }
+  .anaGuide .agBody b { color:#1e3a8a; }
+  .emptyState {
+    padding:28px 16px; text-align:center; color:var(--muted);
+    display:flex; flex-direction:column; align-items:center; gap:8px;
+  }
+  .emptyState svg { width:48px; height:48px; stroke:#94a3b8; fill:none; stroke-width:1.5; stroke-linecap:round; stroke-linejoin:round; }
+  .emptyState .esTitle { font-size:var(--fs-sm); font-weight:600; color:#475569; }
+  .emptyState .esSub { font-size:var(--fs-xs); color:var(--muted); line-height:1.45; }
+  footer.appFooter {
+    flex-shrink:0; background:#f8fafc; border-top:1px solid var(--b);
+    color:var(--muted); font-size:var(--fs-xs); text-align:center;
+    padding:5px 12px; letter-spacing:.03em; z-index:20;
+  }
+  @media (max-width: 760px) {
+    .guideFlow { grid-template-columns:1fr; gap:6px; }
+    .gArrow { display:none; }
+  }
+
+  /* 彈窗與 Top-Layer 提示（Popover API 防止被 <dialog> 遮蔽） */
+  #toast {
+    position:fixed;
+    inset:auto clamp(12px, 2vw, 24px) clamp(12px, 2vw, 24px) auto;
+    margin:0; border:none;
+    background:#0f172a; color:#fff;
+    padding:10px 16px; border-radius:8px;
+    max-width:min(520px, 88vw);
+    white-space:pre-wrap; z-index:9999;
+    box-shadow:0 8px 24px #0005;
+    font-size:var(--fs-sm); line-height:1.45;
+    display:none; opacity:0; transform:translateY(6px);
+    transition:opacity .16s ease, transform .16s ease;
+  }
+  #toast.show, #toast:popover-open {
+    display:block; opacity:1; transform:translateY(0);
+  }
+
+  dialog {
+    border:1px solid var(--b); border-radius:12px;
+    padding:clamp(15px, 0.75rem + 0.5vw, 22px);
+    width:min(460px, 92vw); min-width:0; max-width:92vw;
+    box-shadow:0 12px 32px #0004; color:var(--txt);
+  }
+  dialog::backdrop { background:#0f172a66; }
+  dialog h3 { margin:0 0 4px; font-size:var(--fs-lg); }
+  dialog ul { list-style:none; padding:0; margin:10px 0; max-height:48vh; overflow:auto; }
+  dialog li { display:flex; align-items:center; gap:8px; padding:6px 4px; border-bottom:1px solid #eef2f6; }
+  dialog li span { flex:1; min-width:0; word-break:break-word; }
+  dialog .addrow { display:flex; gap:6px; margin-top:10px; flex-wrap:wrap; }
+  dialog .addrow input { flex:1 1 180px; min-width:0; }
+  dialog .dlgfoot { display:flex; justify-content:space-between; align-items:center; margin-top:14px; gap:8px; flex-wrap:wrap; }
+  .badge { font-size:var(--fs-xs); color:#475569; background:#e2e8f0; border-radius:4px; padding:1px 6px; margin-left:4px; font-style:normal; }
+
+  /* ================= 響應式斷點設計 ================= */
+  /* 平板與中視窗（≤1024px）：側欄轉為可收合抽屜面板 */
+  @media (max-width: 1024px) {
+    #side {
+      position:absolute; top:0; bottom:0; left:0;
+      width:min(360px, 88vw); max-width:100%;
+      box-shadow:8px 0 28px #0f172a2e;
+      transform:translateX(-105%);
+      transition:transform .22s cubic-bezier(.2,.8,.2,1);
+    }
+    #entryView.side-open #side { transform:translateX(0); }
+    #entryView.side-open .sideBackdrop { display:block; }
+  }
+
+  /* 中小視窗（≤860px）：三／四欄表單降為雙欄，KPI 與篩選區自動調整欄數 */
+  @media (max-width: 860px) {
+    .col-4, .col-3 { grid-column:span 6; }
+    .col-8, .col-7, .col-5 { grid-column:span 12; }
+    .kpis { grid-template-columns:repeat(2, minmax(0, 1fr)); }
+    .cardHead .right { margin-left:0; width:100%; }
+  }
+
+  /* 手機與窄視窗（≤600px）：單欄直排、底部操作列彈性換行與大觸控區 */
+  @media (max-width: 600px) {
+    .tabs { order:3; width:100%; }
+    .tabs button { flex:1; }
+    .col-8, .col-7, .col-6, .col-5, .col-4, .col-3 { grid-column:span 12; }
+    #actionBar { padding:8px 12px; gap:6px; }
+    #actionBar button { flex:1 1 calc(50% - 6px); min-height:40px; }
+    #actionBar button.pri { flex:1 1 100%; }
+    #actionBar .spacer { display:none; }
+    #actionBar .status { width:100%; text-align:center; }
+    .anaActionRow .exportBtn { margin-left:0; width:100%; }
+    .anaActionRow button { flex:1 1 auto; min-height:40px; }
+    .totalBox { width:100%; text-align:right; margin-top:4px; }
+    dialog { width:min(460px, 92vw); min-width:0; }
+  }
+
+  /* ================= 瀏覽器直接列印樣式 ================= */
+  @media print {
+    @page { margin:12mm; }
+    html, body {
+      height:auto !important; min-height:0 !important;
+      overflow:visible !important; background:#fff !important;
+      color:#000 !important; font-size:11pt !important; display:block !important;
+    }
+    header, #side, .sideBackdrop, .sideToggle, #actionBar,
+    .guideFlow, .anaGuide, .presetBar, .anaFilterCard, #toast, dialog,
+    .itembar button, .itembar .hint, td button.x, #clearPickBtn, .detAct {
+      display:none !important;
+    }
+    .view { display:none !important; position:static !important; }
+    .view.active { display:block !important; height:auto !important; overflow:visible !important; padding:0 !important; }
+    #formWrap, #form { display:block !important; height:auto !important; overflow:visible !important; padding:0 !important; }
+    .formInner, .anaInner { max-width:100% !important; width:100% !important; margin:0 !important; }
+    .printHeader {
+      display:block !important; margin-bottom:10px; padding-bottom:6px;
+      border-bottom:2px solid #1b263b; font-size:15pt; font-weight:700; color:#1b263b;
+    }
+    .tblWrap { overflow:visible !important; }
+    table.tbl { min-width:0 !important; width:100% !important; font-size:10pt !important; }
+    thead { display:table-header-group; }
+    tr, .kpi, .condBanner { break-inside:avoid; page-break-inside:avoid; }
+    .card { box-shadow:none !important; border-color:#cbd5e1 !important; break-inside:auto; margin-bottom:10px !important; }
+    .kpis { grid-template-columns:repeat(4, 1fr) !important; gap:8px !important; }
+    .barTrack, .barFill, .tag, .condBanner, .kpi.hi {
+      -webkit-print-color-adjust:exact; print-color-adjust:exact;
+    }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <span class="brandIcon" aria-hidden="true">
+      <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>
+    </span>
+    <h1>核銷憑證管理系統</h1>
+    <span class="ver" id="ver"></span>
+  </div>
+  <nav class="tabs">
+    <button type="button" id="tabEntry" class="active" onclick="switchTab('entry')">📝 核銷登記</button>
+    <button type="button" id="tabAna" onclick="switchTab('ana')">📊 統計分析</button>
+  </nav>
+  <div class="tools">
+    <a class="btn" href="/manual.html" target="voucher_manual" onclick="return openManual(event)">📖 使用說明</a>
+    <button type="button" onclick="$('imp').click()">匯入舊 Excel</button>
+    <button type="button" onclick="api('/api/open_dir',{})">輸出資料夾</button>
+    <button type="button" onclick="backup()">備份</button>
+    <button type="button" class="quit" onclick="quitApp()">⏻ 結束</button>
+    <input type="file" id="imp" accept=".xlsx" style="display:none" onchange="importFile(this)">
+  </div>
+</header>
+
+<!-- ==================== 分頁一：核銷登記 ==================== -->
+<main id="entryView" class="view active">
+  <div id="sideBackdrop" class="sideBackdrop" onclick="closeMobileSide()"></div>
+  <aside id="side" aria-label="紀錄清單">
+    <div class="actions">
+      <button type="button" class="pri newbtn" onclick="newRecord()">＋ 新增核銷</button>
+      <button type="button" id="btnExportAll" onclick="exportAll()" title="將下方清單中的全部案件各自匯出為 Excel">批次匯出</button>
+      <button type="button" class="sm sideCloseBtn" onclick="toggleSide()" title="收合紀錄清單">✕</button>
+    </div>
+    <div class="filter">
+      <select id="yearSel" onchange="load()"><option value="">全部年度</option></select>
+      <input id="q" placeholder="搜尋名稱、品項、分類、科目、編號…" oninput="debounceLoad()">
+    </div>
+    <div id="list"></div>
+    <div class="foot"><span id="count">共 0 筆</span><span id="listSum">合計 0 元</span></div>
+  </aside>
+
+  <section id="formWrap">
+    <div id="form">
+      <div class="formInner">
+        <div class="recHeader">
+          <button type="button" id="sideToggleBtn" class="sm sideToggle active" onclick="toggleSide()" aria-expanded="true" title="收合或展開左側紀錄清單">
+            📂 紀錄清單 <span id="sideBadge" class="sideBadge">0</span>
+          </button>
+          <span class="mode" id="modeTitle">新增核銷憑證</span>
+          <div class="metaChips">
+            <span>流水號 <b id="vSerial">儲存後自動編</b></span>
+            <span>日期編號 <b id="vDate">—</b></span>
+          </div>
+          <span id="dirty" class="dirty">● 尚未儲存</span>
+        </div>
+
+        <!-- 簡潔三步驟視覺引導條 -->
+        <div class="guideFlow" aria-label="填寫步驟引導">
+          <button type="button" class="gStep" id="gStep1" onclick="$('stepCard1').scrollIntoView({behavior:'smooth',block:'start'})">
+            <span class="gIco" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg></span>
+            <span class="gTxt"><div class="gTitle">① 日期與基本資料</div><div class="gSub">填日期、案名與科目</div></span>
+          </button>
+          <span class="gArrow" aria-hidden="true"><svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg></span>
+          <button type="button" class="gStep" id="gStep2" onclick="$('stepCard2').scrollIntoView({behavior:'smooth',block:'start'})">
+            <span class="gIco" aria-hidden="true"><svg viewBox="0 0 24 24"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><circle cx="4" cy="6" r="1.2"/><circle cx="4" cy="12" r="1.2"/><circle cx="4" cy="18" r="1.2"/></svg></span>
+            <span class="gTxt"><div class="gTitle">② 填寫品項明細</div><div class="gSub">自動續增列與算總額</div></span>
+          </button>
+          <span class="gArrow" aria-hidden="true"><svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg></span>
+          <button type="button" class="gStep" id="gStep3" onclick="$('stepCard3').scrollIntoView({behavior:'smooth',block:'start'})">
+            <span class="gIco" aria-hidden="true"><svg viewBox="0 0 24 24"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg></span>
+            <span class="gTxt"><div class="gTitle">③ 用途與標楷體列印</div><div class="gSub">依字數自動調字級</div></span>
+          </button>
+        </div>
+
+        <!-- 步驟 1：日期與基本資料 -->
+        <div class="card" id="stepCard1">
+          <div class="cardHead">
+            <span class="stepNo">1</span>
+            <h2>日期與案件基本資料</h2>
+            <span class="right">依收據順序填寫即可；「憑證編號」列印時自動留空</span>
+          </div>
+          <div class="fgrid">
+            <div class="fld col-5">
+              <span>核銷日期（民國）</span>
+              <div class="dateGroup">
+                <input id="year" class="y" type="number" placeholder="115" aria-label="民國年"><span>年</span>
+                <input id="month" class="md" type="number" min="1" max="12" placeholder="月" aria-label="月份"><span>月</span>
+                <input id="day" class="md" type="number" min="1" max="31" placeholder="日" aria-label="日期"><span>日</span>
+                <button type="button" class="sm" onclick="setToday()">今天</button>
+              </div>
+            </div>
+            <label class="fld col-7" for="title">
+              <span>案件名稱<span class="req">*</span><span class="subhint">（作為檔名與工作表名，例：115年12月電費）</span></span>
+              <input id="title" placeholder="例：115年12月電費、郵寄契約、影印紙採購">
+            </label>
+
+            <div class="fld col-4">
+              <span>預算科目</span>
+              <div class="selrow">
+                <select id="budget" data-kind="budget" aria-label="預算科目" onchange="onSel(this)"></select>
+                <button type="button" onclick="manage('budget')">管理</button>
+              </div>
+            </div>
+            <div class="fld col-4">
+              <span>付款方式<span class="subhint">（列印於表單最下方）</span></span>
+              <div class="selrow">
+                <select id="payment_note" data-kind="payment" aria-label="付款方式" onchange="onSel(this)"></select>
+                <button type="button" onclick="manage('payment')">管理</button>
+              </div>
+            </div>
+            <div class="fld col-4">
+              <span>統計分類<span class="subhint">（選填，不列印，便於統計水電費等）</span></span>
+              <div class="selrow">
+                <select id="category" data-kind="category" aria-label="統計分類" onchange="onSel(this)"></select>
+                <button type="button" onclick="manage('category')">管理</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 步驟 2：品項明細 -->
+        <div class="card" id="stepCard2">
+          <div class="cardHead">
+            <span class="stepNo">2</span>
+            <h2>品項明細</h2>
+            <span class="right" id="rowinfo">已填 0 ／ 9 列（填寫最後一列將自動續增）</span>
+          </div>
+          <div class="tblWrap">
+            <table class="tbl itemsTbl">
+              <thead>
+                <tr>
+                  <th style="width:36px">#</th>
+                  <th>名稱（品名及其他）</th>
+                  <th>品質、形狀／規格、牌號</th>
+                  <th style="width:clamp(68px,5.5vw,92px)">單位</th>
+                  <th style="width:clamp(76px,6.5vw,108px)">數量</th>
+                  <th style="width:clamp(98px,8vw,136px)">單價</th>
+                  <th style="width:clamp(108px,8.5vw,148px)">合計</th>
+                  <th style="width:38px" title="清空並刪除此列"></th>
+                </tr>
+              </thead>
+              <tbody id="items"></tbody>
+            </table>
+          </div>
+          <div class="itembar">
+            <button type="button" class="sm" onclick="addRow({}, true)">＋ 新增一列</button>
+            <button type="button" class="sm dan" onclick="clearItems()">🗑 一鍵清空全部品項</button>
+            <span class="hint">最多 <span id="maxn">9</span> 列；清空後仍保留自動續增列功能</span>
+            <div class="totalBox">總計：<span id="total">0</span>元</div>
+          </div>
+        </div>
+
+        <!-- 步驟 3：用途說明與補充 -->
+        <div class="card" id="stepCard3">
+          <div class="cardHead">
+            <span class="stepNo">3</span>
+            <h2>用途說明與備註</h2>
+            <span class="right">選填項目可依需要填寫</span>
+          </div>
+          <div class="fgrid">
+            <label class="fld col-12" for="purpose">
+              <span>用途說明<span class="subhint">（列印於黏貼憑證右上與請示單右側）</span></span>
+              <textarea id="purpose" placeholder="例：學校教學與行政辦公使用"></textarea>
+            </label>
+            <label class="fld col-12" for="memo">
+              <span>內部備註<span class="subhint">（僅存系統，不列印）</span></span>
+              <input id="memo" placeholder="例：廠商電話、發票號碼或其他備忘">
+            </label>
+          </div>
+          <details class="adv">
+            <summary>進階設定：手動指定流水號／日期編號（平時留白自動編即可）</summary>
+            <div class="fgrid">
+              <label class="fld col-6" for="serial_no">
+                <span>流水號（空白＝依年度自動編號）</span>
+                <input id="serial_no" type="number" min="1" placeholder="自動編號">
+              </label>
+              <label class="fld col-6" for="date_no">
+                <span>日期編號（空白＝依日期自動 YYYMMDD-NN）</span>
+                <input id="date_no" placeholder="自動 YYYMMDD-NN">
+              </label>
+            </div>
+            <div class="hint" style="margin-top:6px">※ 依規定，列印表單上的「憑證編號」欄固定留空不填入資料；流水號與日期編號僅用於系統管理與檔名。</div>
+          </details>
+        </div>
+      </div>
+    </div>
+
+    <div id="actionBar">
+      <button type="button" id="btnSave" class="pri" onclick="saveRec()">💾 儲存（Ctrl+S）</button>
+      <button type="button" id="btnSaveOpen" class="soft" onclick="saveAndOpen()">🖨 儲存並開啟 Excel 列印</button>
+      <button type="button" id="btnDownload" onclick="download()">⬇ 下載 Excel</button>
+      <button type="button" id="btnDup" onclick="duplicate()">複製成新筆</button>
+      <button type="button" id="btnDel" class="dan" onclick="del()" disabled>刪除</button>
+      <span class="spacer"></span>
+      <span class="status" id="status"></span>
+    </div>
+  </section>
+</main>
+
+<!-- ==================== 分頁二：統計分析 ==================== -->
+<section id="analyticsView" class="view">
+  <div class="anaInner">
+    <div class="printHeader">核銷憑證管理系統 — 統計分析報表</div>
+
+    <!-- 統計分析簡潔圖形引導 -->
+    <div class="anaGuide">
+      <span class="agIco" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+      </span>
+      <div class="agBody">
+        <b>快速統計引導：</b>直接點選下方「<b>常用統計方案</b>」一鍵看水電費或科目總額，或自由組合時間、科目與關鍵字後，點擊「<b>執行統計分析</b>」並可匯出<b>標楷體 A4 報表</b>。
+      </div>
+    </div>
+
+    <!-- 常用統計方案列 -->
+    <div class="presetBar">
+      <span class="lbl">★ 常用統計方案：</span>
+      <div id="presetList" style="display:flex;gap:6px;flex-wrap:wrap;flex:1"></div>
+      <button type="button" class="sm" onclick="restorePresets()">恢復預設方案</button>
+    </div>
+
+    <!-- 篩選條件與分析設定 -->
+    <div id="anaFilterCard" class="card anaFilterCard">
+      <div class="cardHead">
+        <span class="stepNo">⚙</span>
+        <h2>設定統計條件與分析欄位</h2>
+        <span class="right">所有篩選欄位皆可自由組合，留空表示不限</span>
+      </div>
+      <div class="fgrid">
+        <!-- 時間區間 -->
+        <div class="col-12">
+          <div class="fld">
+            <span>一、時間區間（民國日期，可只填年度或年月）</span>
+          </div>
+          <div class="quickDates" style="margin-top:6px">
+            <button type="button" onclick="quickRange('all')">全部時間</button>
+            <button type="button" onclick="quickRange('thisYear')">今年度</button>
+            <button type="button" onclick="quickRange('lastYear')">去年度</button>
+            <button type="button" onclick="quickRange('thisMonth')">本月份</button>
+            <button type="button" onclick="quickRange('h1')">今年上半年 (1~6月)</button>
+            <button type="button" onclick="quickRange('h2')">今年下半年 (7~12月)</button>
+          </div>
+          <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+            <div class="dateGroup">
+              <span style="font-weight:600">起：</span>
+              <input id="a_sy" class="y" type="number" placeholder="年" aria-label="起始民國年"><span>年</span>
+              <input id="a_sm" class="md" type="number" min="1" max="12" placeholder="月" aria-label="起始月份"><span>月</span>
+              <input id="a_sd" class="md" type="number" min="1" max="31" placeholder="日" aria-label="起始日期"><span>日</span>
+            </div>
+            <span style="color:var(--muted);font-weight:700">～</span>
+            <div class="dateGroup">
+              <span style="font-weight:600">迄：</span>
+              <input id="a_ey" class="y" type="number" placeholder="年" aria-label="結束民國年"><span>年</span>
+              <input id="a_em" class="md" type="number" min="1" max="12" placeholder="月" aria-label="結束月份"><span>月</span>
+              <input id="a_ed" class="md" type="number" min="1" max="31" placeholder="日" aria-label="結束日期"><span>日</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 預算科目複選 -->
+        <div class="col-6">
+          <div class="fld"><span>二、預算科目<span class="subhint">（不勾選＝全部）</span></span></div>
+          <div id="a_budgets" class="checkPills"></div>
+        </div>
+
+        <!-- 統計分類複選 -->
+        <div class="col-6">
+          <div class="fld"><span>三、統計分類<span class="subhint">（不勾選＝全部，如水費、電費）</span></span></div>
+          <div id="a_categories" class="checkPills"></div>
+        </div>
+
+        <!-- 付款方式複選 -->
+        <div class="col-12">
+          <div class="fld"><span>四、付款方式<span class="subhint">（不勾選＝全部）</span></span></div>
+          <div id="a_payments" class="checkPills"></div>
+        </div>
+
+        <!-- 關鍵字與比對欄位 -->
+        <div class="col-7">
+          <label class="fld" for="a_kw">
+            <span>五、關鍵字篩選<span class="subhint">（多個關鍵字可用逗號或空白隔開，任一命中即計入；例：水費, 電費）</span></span>
+            <input id="a_kw" placeholder="例：水費, 電費, 影印紙">
+          </label>
+          <div class="checkPills" style="margin-top:6px">
+            <span class="hint" style="align-self:center">比對欄位：</span>
+            <label class="pill"><input type="checkbox" name="kwf" value="title" checked>案件名稱</label>
+            <label class="pill"><input type="checkbox" name="kwf" value="items" checked>品項名稱／規格</label>
+            <label class="pill"><input type="checkbox" name="kwf" value="purpose" checked>用途說明</label>
+            <label class="pill"><input type="checkbox" name="kwf" value="category" checked>統計分類</label>
+            <label class="pill"><input type="checkbox" name="kwf" value="memo">備註</label>
+          </div>
+          <label style="display:inline-flex;align-items:center;gap:6px;font-size:var(--fs-xs);color:#475569;margin-top:6px;cursor:pointer">
+            <input type="checkbox" id="a_or" style="width:auto;min-height:0;accent-color:var(--pri)">
+            同時設定「統計分類」與「關鍵字」時，任一符合即計入（適合同時納入新分類資料與舊匯入資料）
+          </label>
+        </div>
+
+        <!-- 金額範圍與分組方式 -->
+        <div class="col-5">
+          <label class="fld" for="a_group">
+            <span>六、統計分組依據</span>
+            <select id="a_group">
+              <option value="budget">依「預算科目」統計總額</option>
+              <option value="month">依「年／月」統計趨勢</option>
+              <option value="year">依「民國年度」統計</option>
+              <option value="category">依「統計分類」統計總額</option>
+              <option value="payment">依「付款方式」統計總額</option>
+              <option value="item">依「品項名稱」統計金額與數量</option>
+            </select>
+          </label>
+          <div class="fld" style="margin-top:8px">
+            <span>金額範圍（選填，元）</span>
+            <div style="display:flex;gap:6px;align-items:center">
+              <input id="a_min" type="number" placeholder="最低金額" aria-label="最低金額">
+              <span>～</span>
+              <input id="a_max" type="number" placeholder="最高金額" aria-label="最高金額">
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="anaActionRow">
+        <button type="button" id="btnRunAna" class="pri" onclick="runAnalysis()">🔍 執行統計分析</button>
+        <button type="button" onclick="resetAna()">重設條件</button>
+        <button type="button" class="soft" onclick="openSavePreset()">★ 儲存為常用方案</button>
+        <button type="button" id="btnExportAna" class="exportBtn" onclick="exportAnalysis()">📊 匯出統計報表 Excel</button>
+      </div>
+    </div>
+
+    <!-- 條件摘要 -->
+    <div id="condBanner" class="condBanner">尚無統計結果，請按「執行統計分析」或點選上方常用方案。</div>
+
+    <!-- KPI 卡片 -->
+    <div class="kpis">
+      <div class="kpi"><div class="klabel">符合筆數</div><div class="kval" id="k_cnt">0 筆</div></div>
+      <div class="kpi hi"><div class="klabel">合計總金額</div><div class="kval" id="k_tot">0 元</div></div>
+      <div class="kpi"><div class="klabel">平均每筆金額</div><div class="kval" id="k_avg">0 元</div></div>
+      <div class="kpi"><div class="klabel">最高單筆金額</div><div class="kval" id="k_max">0 元</div></div>
+    </div>
+
+    <!-- 分組統計彙總表 -->
+    <div class="card">
+      <div class="cardHead">
+        <span class="stepNo">Σ</span>
+        <h2 id="grpTitle">分組統計彙總</h2>
+        <span class="right" id="grpHint">點選任一分組列可篩選下方明細</span>
+      </div>
+      <div class="tblWrap">
+        <table class="tbl grpTbl" id="grpTbl">
+          <thead><tr id="grpHead"></tr></thead>
+          <tbody id="grpBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- 符合條件的明細清單 -->
+    <div class="card">
+      <div class="cardHead">
+        <span class="stepNo">≡</span>
+        <h2 id="detTitle">符合條件之核銷明細</h2>
+        <span class="right"><button type="button" id="clearPickBtn" class="sm" style="display:none" onclick="clearGroupPick()">顯示全部分組明細</button></span>
+      </div>
+      <div class="tblWrap">
+        <table class="tbl detTbl">
+          <thead>
+            <tr>
+              <th style="width:96px">流水號</th>
+              <th style="width:94px">日期</th>
+              <th>案件名稱</th>
+              <th style="width:105px">統計分類</th>
+              <th style="width:105px">預算科目</th>
+              <th style="width:140px">付款方式</th>
+              <th style="width:110px">金額（元）</th>
+              <th class="detAct" style="width:68px">操作</th>
+            </tr>
+          </thead>
+          <tbody id="detBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer class="appFooter">開發製作：嘉義縣南新國小 總務處 江文政</footer>
+
+<div id="toast" popover="manual" role="status" aria-live="polite"></div>
+
+<!-- 選項管理彈窗（預算科目／付款方式／統計分類） -->
+<dialog id="dlg">
+  <h3 id="dlgTitle"></h3>
+  <div class="hint">新增的選項會永久記錄於資料庫，留待以後直接選用；刪除選項不影響已儲存的核銷資料。</div>
+  <div class="addrow">
+    <input id="dlgNew" placeholder="輸入新選項後按「新增並選用」">
+    <button type="button" class="pri" onclick="dlgAdd(true)">新增並選用</button>
+  </div>
+  <ul id="dlgList"></ul>
+  <div class="dlgfoot">
+    <button type="button" onclick="dlgRestore()">恢復系統預設</button>
+    <button type="button" onclick="closeDlg()">關閉</button>
+  </div>
+</dialog>
+
+<!-- 儲存常用統計方案彈窗 -->
+<dialog id="presetDlg">
+  <h3>儲存為常用統計方案</h3>
+  <div class="hint">將目前的時間、欄位篩選與分組設定保存下來，以後一鍵即可重新統計。</div>
+  <div class="addrow">
+    <input id="presetName" placeholder="例：115年上半年水電費統計">
+    <button type="button" class="pri" onclick="confirmSavePreset()">儲存</button>
+  </div>
+  <div class="dlgfoot" style="justify-content:flex-end">
+    <button type="button" onclick="$('presetDlg').close()">取消</button>
+  </div>
+</dialog>
+
+<script>
+let MAX = 9, cur = null, timer, dirty = false;
+let saving = false, downloading = false, exportingAna = false, exportingAll = false;
+let sideCollapsedDesktop = false, sideOpenMobile = false;
+let OPTS = {budget:[], payment:[], category:[], _defaults:{budget:[], payment:[], category:[]}, _used:{budget:[], payment:[], category:[]}};
+let PRESETS = [], activePresetName = null, lastAna = null, pickedGroup = null;
+let dlgKind = null, dlgFromSelect = false;
+
+const F = ['title','year','month','day','budget','serial_no','date_no','payment_note','category','purpose','memo'];
+const KLABEL = {budget:'預算科目', payment:'付款方式', category:'統計分類'};
+const SEL = {budget:'budget', payment:'payment_note', category:'category'};
+const $ = id => document.getElementById(id);
+const fmt = n => (Math.round((n||0)*100)/100).toLocaleString('zh-TW');
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+try { if (!window.name) window.name = 'voucher_app'; } catch (_) {}
+function openManual(ev){
+  if (ev) ev.preventDefault();
+  const w = window.open('/manual.html', 'voucher_manual');
+  if (w) { try { w.focus(); } catch (_) {} }
+  return false;
+}
+
+function hideToast(){
+  const t = $('toast');
+  t.classList.remove('show');
+  if (typeof t.hidePopover === 'function') {
+    try { t.hidePopover(); } catch (_) {}
+  }
+}
+function toast(msg, ms=2600){
+  const t = $('toast');
+  t.textContent = msg;
+  if (typeof t.showPopover === 'function') {
+    try { t.hidePopover(); } catch (_) {}
+    try { t.showPopover(); } catch (_) {}
+  }
+  t.classList.add('show');
+  clearTimeout(t._h);
+  t._h = setTimeout(hideToast, ms);
+}
+
+async function api(url, body){
+  const opt = body===undefined ? {} : {
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body:JSON.stringify(body)
+  };
+  let r;
+  try {
+    r = await fetch(url, opt);
+  } catch (err) {
+    const msg = '無法連線至本機伺服器，請確認系統仍在執行中';
+    toast('連線錯誤：' + msg, 5000);
+    throw new Error(msg);
+  }
+  let j = null;
+  try {
+    j = await r.json();
+  } catch (_) {
+    if (!r.ok) {
+      const msg = `伺服器回應異常 (HTTP ${r.status})`;
+      toast('錯誤：' + msg, 5000);
+      throw new Error(msg);
+    }
+    return {};
+  }
+  if (!r.ok || (j && j.error)) {
+    const msg = (j && j.error) || `請求失敗 (HTTP ${r.status})`;
+    toast('錯誤：' + msg, 5000);
+    throw new Error(msg);
+  }
+  return j;
+}
+
+function setDirty(v){ dirty=v; $('dirty').classList.toggle('on', v); }
+function syncActionButtons(){
+  $('btnDel').disabled = !cur;
+  $('btnDel').title = cur ? '刪除此筆核銷資料' : '尚未儲存的新資料無須刪除';
+}
+
+/* ==================== 側欄「紀錄清單」響應式收合／抽屜控制 ==================== */
+function isCompactViewport(){ return window.matchMedia('(max-width: 1024px)').matches; }
+function syncSideUI(){
+  const ev = $('entryView'), btn = $('sideToggleBtn');
+  if (isCompactViewport()) {
+    ev.classList.remove('side-collapsed');
+    ev.classList.toggle('side-open', sideOpenMobile);
+    btn.setAttribute('aria-expanded', String(sideOpenMobile));
+    btn.classList.toggle('active', sideOpenMobile);
+  } else {
+    ev.classList.remove('side-open');
+    ev.classList.toggle('side-collapsed', sideCollapsedDesktop);
+    const open = !sideCollapsedDesktop;
+    btn.setAttribute('aria-expanded', String(open));
+    btn.classList.toggle('active', open);
+  }
+}
+function toggleSide(){
+  if (isCompactViewport()) sideOpenMobile = !sideOpenMobile;
+  else sideCollapsedDesktop = !sideCollapsedDesktop;
+  syncSideUI();
+}
+function closeMobileSide(){
+  if (sideOpenMobile) { sideOpenMobile = false; syncSideUI(); }
+}
+window.matchMedia('(max-width: 1024px)').addEventListener('change', syncSideUI);
+
+/* ==================== 主頁籤切換 ==================== */
+function switchTab(tab){
+  $('entryView').classList.toggle('active', tab==='entry');
+  $('analyticsView').classList.toggle('active', tab==='ana');
+  $('tabEntry').classList.toggle('active', tab==='entry');
+  $('tabAna').classList.toggle('active', tab==='ana');
+  if (tab==='ana') {
+    renderAnaFilterPills();
+    runAnalysis();
+  }
+}
+
+/* ==================== 選項管理（預算科目／付款方式／統計分類） ==================== */
+function fillSelect(kind, value){
+  const sel=$(SEL[kind]); const list=[...(OPTS[kind]||[])];
+  if (value && !list.includes(value)) list.push(value);
+  sel.innerHTML = '<option value="">（未選擇）</option>'
+    + list.map(o=>`<option value="${esc(o)}">${esc(o)}</option>`).join('')
+    + `<option value="__add">＋ 手動新增${KLABEL[kind]}…</option>`;
+  sel.value = value || ''; sel.dataset.prev = sel.value;
+}
+async function loadOptions(){ OPTS = await api('/api/options'); }
+async function addOption(kind, v){
+  v=(v||'').trim(); if (!v) return null;
+  OPTS = await api('/api/options',{kind, value:v, action:'add'});
+  return v;
+}
+function onSel(sel){
+  const kind=sel.dataset.kind;
+  if (sel.value!=='__add') { sel.dataset.prev=sel.value; setDirty(true); return; }
+  manage(kind, true);
+}
+function manage(kind, fromSelect=false){
+  dlgKind=kind; dlgFromSelect=fromSelect;
+  $('dlgTitle').textContent = (fromSelect ? '新增' : '管理') + KLABEL[kind];
+  $('dlgNew').value=''; $('dlgNew').placeholder=`輸入新的${KLABEL[kind]}後按「新增並選用」`;
+  renderDlg(); $('dlg').showModal(); $('dlgNew').focus();
+}
+function closeDlg(){
+  if (dlgKind && $(SEL[dlgKind]).value==='__add') fillSelect(dlgKind, $(SEL[dlgKind]).dataset.prev||'');
+  dlgFromSelect=false; $('dlg').close();
+}
+function renderDlg(){
+  const defs = (OPTS._defaults && OPTS._defaults[dlgKind]) || [];
+  const sel = $(SEL[dlgKind]);
+  const curVal = sel.value === '__add' ? (sel.dataset.prev || '') : sel.value;
+  $('dlgList').innerHTML = (OPTS[dlgKind]||[]).map((o,i)=>
+    `<li><span>${esc(o)}${defs.includes(o)?'<em class="badge">預設</em>':''}</span>`
+    + `<button type="button" class="sm" onclick="dlgPick(${i})">${curVal===o?'已選用':'選用'}</button>`
+    + `<button type="button" class="sm dan" onclick="dlgDel(${i})">刪除</button></li>`
+  ).join('') || '<li><span class="hint">（尚無選項）</span></li>';
+}
+function refreshSelect(kind){ const s=$(SEL[kind]); fillSelect(kind, s.value==='__add' ? (s.dataset.prev||'') : s.value); }
+function dlgPick(i){
+  const v=OPTS[dlgKind][i]; fillSelect(dlgKind, v); setDirty(true);
+  dlgFromSelect=false; $('dlg').close();
+}
+async function dlgAdd(selectIt=true){
+  const raw = $('dlgNew').value.trim();
+  if (!raw) { toast(`請輸入新的${KLABEL[dlgKind]}`); $('dlgNew').focus(); return; }
+  if (raw === '__add') { toast('此名稱為系統保留字，請換一個名稱'); $('dlgNew').focus(); return; }
+  const existed = (OPTS[dlgKind]||[]).includes(raw);
+  const v = await addOption(dlgKind, raw);
+  if (v) {
+    $('dlgNew').value='';
+    if (selectIt) { fillSelect(dlgKind, v); setDirty(true); }
+    else refreshSelect(dlgKind);
+    renderDlg();
+    toast(existed ? `「${v}」已在清單中，已直接選用` : `已新增並記錄${KLABEL[dlgKind]}：${v}`);
+    if (dlgFromSelect) { dlgFromSelect=false; $('dlg').close(); }
+  }
+}
+async function dlgDel(i){
+  const v=OPTS[dlgKind][i]; if (!confirm(`確定從清單刪除「${v}」？`)) return;
+  OPTS = await api('/api/options',{kind:dlgKind, value:v, action:'delete'});
+  renderDlg(); refreshSelect(dlgKind);
+}
+async function dlgRestore(){
+  OPTS = await api('/api/options',{kind:dlgKind, action:'restore'});
+  renderDlg(); refreshSelect(dlgKind);
+  toast(`已恢復系統預設${KLABEL[dlgKind]}`);
+}
+
+/* ==================== 品項明細：自動續增列、單列刪除、一鍵清空 ==================== */
+const rowFilled = tr => [...tr.querySelectorAll('input')].some(i=>i.value.trim()!=='');
+function addRow(it={}, focusNew=false){
+  const tb=$('items');
+  if (tb.rows.length>=MAX) { toast(`品項最多 ${MAX} 列（列印範本限制）`); return false; }
+  tb.insertAdjacentHTML('beforeend', `<tr><td class="idx"></td>
+    <td><input data-k="name" placeholder="品名"></td><td><input data-k="spec" placeholder="規格／廠牌"></td>
+    <td><input data-k="unit" placeholder="式／箱"></td>
+    <td><input data-k="qty" type="number" step="any" placeholder="0"></td>
+    <td><input data-k="price" type="number" step="any" placeholder="0"></td>
+    <td class="num sub"></td>
+    <td style="text-align:center"><button type="button" class="x" tabindex="-1" title="清空並刪除此列品項" onclick="delRow(this)">✕</button></td></tr>`);
+  const tr=tb.lastElementChild;
+  tr.querySelectorAll('input').forEach(e=>{ e.value = String(it[e.dataset.k] ?? ''); e.addEventListener('input', onItemInput); });
+  renumber();
+  if (focusNew) {
+    const first = tr.querySelector('input[data-k="name"]');
+    if (first) first.focus();
+  }
+  return true;
+}
+function onItemInput(e){
+  calc(); setDirty(true);
+  const tb=$('items'), tr=e.target.closest('tr');
+  if (tr===tb.lastElementChild && rowFilled(tr) && tb.rows.length<MAX) addRow();
+}
+function ensureBlankRow(){
+  const tb=$('items');
+  if (!tb.rows.length || (rowFilled(tb.lastElementChild) && tb.rows.length<MAX)) addRow();
+}
+function delRow(btn){
+  const tb=$('items'), tr=btn.closest('tr');
+  const hadData = rowFilled(tr);
+  tr.remove(); ensureBlankRow(); renumber(); calc();
+  if (hadData) setDirty(true);
+}
+function setItems(items){
+  $('items').innerHTML='';
+  (items||[]).slice(0,MAX).forEach(it=>addRow(it));
+  ensureBlankRow(); renumber(); calc();
+}
+function clearItems(){
+  const tb=$('items'), rows=[...tb.rows], n=rows.filter(rowFilled).length;
+  if (!n && rows.length<=1) return toast('目前沒有品項資料');
+  if (n && !confirm(`確定一鍵清空刪除全部 ${n} 列品項資料？（按「儲存」後才會寫入資料庫）`)) return;
+  setItems([]);
+  if (n) setDirty(true);
+  const first=$('items').querySelector('input[data-k="name"]'); if (first) first.focus();
+  toast(n ? '已清空全部品項資料（輸入後會自動續增列）' : '已重置品項列');
+}
+function renumber(){
+  const rows=[...$('items').rows];
+  rows.forEach((tr,i)=>tr.querySelector('.idx').textContent=i+1);
+  $('rowinfo').textContent = `已填 ${rows.filter(rowFilled).length} ／ ${MAX} 列（填寫最後一列將自動續增）`;
+}
+function calc(){
+  let t=0;
+  $('items').querySelectorAll('tr').forEach(tr=>{
+    const q=parseFloat(tr.querySelector('[data-k=qty]').value), p=parseFloat(tr.querySelector('[data-k=price]').value);
+    const s=(isNaN(q)||isNaN(p))?null:q*p;
+    tr.querySelector('.sub').textContent = s===null ? '' : fmt(s);
+    t += s||0;
+  });
+  $('total').textContent = fmt(t);
+  renumber();
+}
+
+/* ==================== 核銷表單讀寫與 CRUD ==================== */
+function setToday(){
+  const d=new Date();
+  $('year').value=d.getFullYear()-1911; $('month').value=d.getMonth()+1; $('day').value=d.getDate();
+  setDirty(true);
+}
+function getForm(){
+  const d={}; F.forEach(k=>d[k]=$(k).value);
+  ['budget','payment_note','category'].forEach(k=>{ if (d[k]==='__add') d[k]=''; });
+  d.voucher_no='';
+  d.items=[...$('items').rows].filter(rowFilled).map(tr=>{
+    const o={}; tr.querySelectorAll('input').forEach(e=>o[e.dataset.k]=e.value); return o;
+  });
+  return d;
+}
+function setForm(r){
+  F.forEach(k=>{ if (!['budget','payment_note','category'].includes(k)) $(k).value = String(r[k] ?? ''); });
+  fillSelect('budget', r.budget||'');
+  fillSelect('payment', r.payment_note||'');
+  fillSelect('category', r.category||'');
+  setItems(r.items);
+  setDirty(false);
+  $('modeTitle').textContent = cur ? '編輯核銷憑證' : '新增核銷憑證';
+  $('vSerial').textContent = r.serial_text || '儲存後自動編';
+  $('vDate').textContent = r.date_no || '—';
+  $('status').textContent = cur ? `最後更新：${r.updated_at||''}` : '新資料，尚未儲存';
+  syncActionButtons();
+  updateGuideSteps();
+  document.querySelectorAll('.row').forEach(x=>x.classList.toggle('active', +x.dataset.id===cur));
+}
+function updateGuideSteps(){
+  const s1 = $('gStep1'), s2 = $('gStep2'), s3 = $('gStep3'), tb = $('items');
+  if (!s1 || !s2 || !s3 || !tb) return;
+  const hasBasic = !!($('title').value.trim() && ($('year').value || $('budget').value));
+  const hasItems = [...tb.rows].some(tr => rowFilled(tr));
+  const hasDone = !!($('purpose').value.trim() || (cur && !dirty));
+  s1.classList.toggle('done', hasBasic);
+  s2.classList.toggle('done', hasItems);
+  s3.classList.toggle('done', hasDone);
+}
+$('form').addEventListener('input', updateGuideSteps);
+$('form').addEventListener('change', updateGuideSteps);
+function confirmLeave(){ return !dirty || confirm('目前資料尚未儲存，確定要放棄未儲存的修改嗎？'); }
+function newRecord(){
+  if (!confirmLeave()) return;
+  cur=null; const d=new Date();
+  setForm({
+    year:d.getFullYear()-1911, month:d.getMonth()+1, day:d.getDate(),
+    payment_note:(OPTS.payment&&OPTS.payment[0])||'', items:[]
+  });
+  closeMobileSide();
+  $('title').focus();
+}
+async function loadYears(){
+  const info=await api('/api/info'); const sel=$('yearSel'), v=sel.value;
+  sel.innerHTML='<option value="">全部年度</option>'+info.years.map(y=>`<option value="${y}">${y} 年</option>`).join('');
+  sel.value = info.years.includes(+v) ? v : '';
+  return info;
+}
+async function load(){
+  const rows = await api(`/api/records?q=${encodeURIComponent($('q').value)}&year=${$('yearSel').value}`);
+  $('list').innerHTML = rows.map(r=>`<div class="row ${r.id===cur?'active':''}" data-id="${r.id}" onclick="openRec(${r.id})">
+     <div class="maininfo">
+       <div class="t"><span class="tag ser">${esc(r.serial_text)}</span>${esc(r.title)}</div>
+       <div class="s">
+         <span>${esc(r.date_no||'')}</span>
+         ${r.category?`<span class="tag cat">${esc(r.category)}</span>`:''}
+         ${r.budget?`<span class="tag">${esc(r.budget)}</span>`:''}
+       </div>
+     </div>
+     <div class="amt">${fmt(r.total)}</div></div>`).join('')
+     || `<div class="emptyState">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><line x1="9" y1="15" x2="15" y2="15"/></svg>
+          <div class="esTitle">尚無符合的核銷資料</div>
+          <div class="esSub">請依右側 <b>① → ② → ③</b> 步驟填寫，完成後按「儲存」即可建檔。</div>
+        </div>`;
+  $('count').textContent = `共 ${rows.length} 筆`;
+  $('sideBadge').textContent = rows.length;
+  $('listSum').textContent = `合計 ${fmt(rows.reduce((a,r)=>a+r.total,0))} 元`;
+}
+function debounceLoad(){ clearTimeout(timer); timer=setTimeout(load, 220); }
+
+async function openRec(id, skipConfirm=false){
+  if (!skipConfirm && dirty && !confirmLeave()) return false;
+  const rec = await api('/api/records/' + id);
+  cur = id;
+  setForm(rec);
+  closeMobileSide();
+  return true;
+}
+async function jumpToRec(id){
+  if (dirty && !confirmLeave()) return;
+  switchTab('entry');
+  await openRec(id, true);
+}
+
+async function save(andOpen=false){
+  if (saving) return false;
+  saving = true;
+  $('btnSave').disabled = true;
+  $('btnSaveOpen').disabled = true;
+  try {
+    const savedYear = String($('year').value ?? '').trim();
+    const j = await api(cur ? '/api/records/'+cur : '/api/records', getForm());
+    cur = j.id;
+    await loadOptions();
+    await loadYears();
+    if ($('yearSel').value && savedYear && $('yearSel').value !== savedYear) {
+      $('yearSel').value = '';
+    }
+    await load();
+    setForm(await api('/api/records/' + cur));
+    if (andOpen) {
+      const e = await api(`/api/records/${cur}/export`, {open:true});
+      if (e.opened) {
+        toast('已產生並開啟 Excel：\n' + e.path, 4500);
+      } else {
+        if (e.filename) await _blobDownload(`/api/out/${encodeURIComponent(e.filename)}`, e.filename);
+        const hint = e.revealed ? '（已於資料夾顯示並自動下載）' : '（未偵測到預設 Excel 軟體，已改為自動下載）';
+        toast(`已產生 Excel ${hint}：\n${e.path}`, 6000);
+      }
+    } else {
+      toast('已儲存');
+    }
+    return true;
+  } catch (err) {
+    if (err && !err._toasted) toast('操作失敗：' + (err.message || err), 5000);
+    return false;
+  } finally {
+    saving = false;
+    $('btnSave').disabled = false;
+    $('btnSaveOpen').disabled = false;
+  }
+}
+const saveRec = () => save(false);
+const saveAndOpen = () => save(true);
+
+async function _blobDownload(url, fallbackName='核銷憑證.xlsx'){
+  try {
+    const r = await fetch(url);
+    if (!r.ok) return false;
+    const blob = await r.blob();
+    let fname = fallbackName;
+    const cd = r.headers.get('Content-Disposition') || '';
+    const mStar = cd.match(/filename\*=UTF-8''([^;\r\n]+)/i);
+    if (mStar) { try { fname = decodeURIComponent(mStar[1]); } catch (_) {} }
+    const u = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = u; a.download = fname;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(u), 3000);
+    return true;
+  } catch (_) { return false; }
+}
+
+async function download(){
+  if (downloading) return;
+  if (!cur) {
+    if (!confirm('此筆核銷資料尚未儲存，是否先儲存再下載 Excel？')) return;
+    const ok = await save(false);
+    if (!ok || !cur) return;
+  } else if (dirty) {
+    if (!confirm('目前有尚未儲存的修改，是否先儲存最新內容再下載 Excel？')) return;
+    const ok = await save(false);
+    if (!ok) return;
+  }
+  downloading = true;
+  $('btnDownload').disabled = true;
+  try {
+    const r = await fetch(`/api/records/${cur}/download`);
+    if (!r.ok) {
+      let errMsg = `下載失敗 (HTTP ${r.status})`;
+      try {
+        const j = await r.json();
+        if (j && j.error) errMsg = j.error;
+      } catch (_) {
+        const txt = await r.text().catch(() => '');
+        if (txt) errMsg = txt.slice(0, 120);
+      }
+      toast('錯誤：' + errMsg, 5000);
+      return;
+    }
+    const blob = await r.blob();
+    let fname = `${($('vSerial').textContent || '核銷憑證').trim()}_${($('title').value || '憑證').trim()}.xlsx`;
+    const cd = r.headers.get('Content-Disposition') || '';
+    const mStar = cd.match(/filename\*=UTF-8''([^;\r\n]+)/i);
+    const mPlain = cd.match(/filename="?([^";\r\n]+)"?/i);
+    if (mStar) {
+      try { fname = decodeURIComponent(mStar[1]); } catch (_) {}
+    } else if (mPlain) {
+      fname = mPlain[1];
+    }
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = fname;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 3000);
+    toast('已下載 Excel：' + fname);
+  } catch (err) {
+    toast('連線錯誤：無法連線至本機伺服器，下載失敗', 5000);
+  } finally {
+    downloading = false;
+    $('btnDownload').disabled = false;
+  }
+}
+
+function duplicate(){
+  cur=null; $('title').value += '（複製）'; $('serial_no').value=''; $('date_no').value='';
+  $('modeTitle').textContent='新增核銷憑證（複製）';
+  $('vSerial').textContent='儲存後自動編'; $('vDate').textContent='—'; setDirty(true);
+  $('status').textContent='複製的新資料，尚未儲存';
+  syncActionButtons();
+  document.querySelectorAll('.row').forEach(x=>x.classList.remove('active'));
+}
+async function del(){
+  if (!cur) return;
+  if (!confirm('確定刪除這筆核銷資料？')) return;
+  await api(`/api/records/${cur}/delete`, {});
+  toast('已刪除'); setDirty(false); newRecord(); await loadOptions(); await loadYears(); load();
+}
+async function exportAll(){
+  if (exportingAll) return;
+  const ids=[...document.querySelectorAll('.row')].map(x=>+x.dataset.id);
+  if (!ids.length) return toast('目前清單沒有資料');
+  if (!confirm(`將目前清單中的 ${ids.length} 筆，各自匯出為獨立 Excel 檔？`)) return;
+  exportingAll = true;
+  $('btnExportAll').disabled = true;
+  try {
+    toast('匯出中…', 60000);
+    const j=await api('/api/export_all',{ids});
+    toast(`已匯出 ${j.count} 個檔案至：\n${j.dir}`, 5000);
+  } finally {
+    exportingAll = false;
+    $('btnExportAll').disabled = false;
+  }
+}
+async function backup(){ const j=await api('/api/backup',{}); toast('已備份至：\n'+j.path, 5000); }
+async function quitApp(){
+  if (dirty && !confirm('目前資料尚未儲存，確定結束？')) return;
+  setDirty(false);
+  try { await api('/api/shutdown',{}); } catch (_) {}
+  document.body.innerHTML='<div style="margin:auto;padding:24px;font-size:var(--fs-lg);text-align:center">程式已結束，可以關閉此分頁。<br><span style="font-size:var(--fs-sm);color:#64748b">下次請從桌面或應用程式圖示重新開啟。</span></div>';
+}
+async function importFile(inp){
+  const f = inp.files && inp.files[0];
+  if (!f) return;
+  toast('匯入中，檔案較大時需數十秒…', 120000);
+  try {
+    let r;
+    try {
+      r = await fetch('/api/import', {
+        method:'POST',
+        headers:{'X-Filename':encodeURIComponent(f.name)},
+        body:f
+      });
+    } catch (err) {
+      toast('連線錯誤：無法連線至本機伺服器，匯入未完成', 6000);
+      return;
+    }
+    let j = null;
+    try {
+      j = await r.json();
+    } catch (_) {
+      toast(`匯入失敗：伺服器回應異常 (HTTP ${r.status})`, 6000);
+      return;
+    }
+    if (!r.ok || j.error) {
+      toast('匯入失敗：' + (j.error || r.status), 6000);
+      return;
+    }
+    const skipList = Array.isArray(j.skipped) ? j.skipped : [];
+    toast(`匯入 ${j.imported} 筆（匯入前已自動備份）；略過 ${skipList.length} 張${skipList.length?'：\n'+skipList.slice(0,15).join('\n'):''}`, 9000);
+    await loadOptions();
+    await loadYears();
+    await load();
+    if ($('analyticsView').classList.contains('active')) {
+      renderAnaFilterPills(true);
+      await runAnalysis();
+    }
+  } finally {
+    inp.value = '';
+  }
+}
+
+/* ==================== 分頁二：統計分析與常用方案 ==================== */
+function renderPillGroup(elId, name, values, selected=[], kind=null){
+  const box = $(elId);
+  const used = (kind && OPTS._used && Array.isArray(OPTS._used[kind])) ? OPTS._used[kind] : [];
+  const merged = [];
+  const seen = new Set();
+  for (const raw of [...(values||[]), ...used, ...(selected||[])]) {
+    const v = String(raw ?? '').trim();
+    if (v && !seen.has(v)) { seen.add(v); merged.push(v); }
+  }
+  if (!merged.length) { box.innerHTML = '<span class="hint">（尚無選項）</span>'; return; }
+  box.innerHTML = merged.map(v =>
+    `<label class="pill"><input type="checkbox" name="${name}" value="${esc(v)}" ${selected.includes(v)?'checked':''}>${esc(v)}</label>`
+  ).join('');
+}
+function getChecked(name){ return [...document.querySelectorAll(`input[name="${name}"]:checked`)].map(i=>i.value); }
+function renderAnaFilterPills(keep=true){
+  const bSel = keep ? getChecked('ab') : [];
+  const cSel = keep ? getChecked('ac') : [];
+  const pSel = keep ? getChecked('ap') : [];
+  renderPillGroup('a_budgets', 'ab', OPTS.budget||[], bSel, 'budget');
+  renderPillGroup('a_categories', 'ac', OPTS.category||[], cSel, 'category');
+  renderPillGroup('a_payments', 'ap', OPTS.payment||[], pSel, 'payment');
+}
+
+function clearActivePreset(){
+  if (activePresetName !== null) {
+    activePresetName = null;
+    renderPresets();
+  }
+}
+
+function quickRange(mode){
+  clearActivePreset();
+  const d=new Date(), y=d.getFullYear()-1911, m=d.getMonth()+1;
+  const lastDay = new Date(d.getFullYear(), m, 0).getDate();
+  const set=(sy,sm,sd,ey,em,ed)=>{
+    $('a_sy').value=String(sy); $('a_sm').value=String(sm); $('a_sd').value=String(sd);
+    $('a_ey').value=String(ey); $('a_em').value=String(em); $('a_ed').value=String(ed);
+  };
+  if (mode==='all') set('','','','','','');
+  else if (mode==='thisYear') set(y,1,1,y,12,31);
+  else if (mode==='lastYear') set(y-1,1,1,y-1,12,31);
+  else if (mode==='thisMonth') set(y,m,1,y,m,lastDay);
+  else if (mode==='h1') set(y,1,1,y,6,30);
+  else if (mode==='h2') set(y,7,1,y,12,31);
+  runAnalysis();
+}
+
+function validateAnaInputs(){
+  const sy = String($('a_sy').value ?? '').trim(), sm = String($('a_sm').value ?? '').trim(), sd = String($('a_sd').value ?? '').trim();
+  const ey = String($('a_ey').value ?? '').trim(), em = String($('a_em').value ?? '').trim(), ed = String($('a_ed').value ?? '').trim();
+  if (!sy && (sm || sd)) {
+    toast('設定起始月／日時，請先填寫「起始年度」（民國年）', 4000);
+    $('a_sy').focus();
+    return false;
+  }
+  if (!ey && (em || ed)) {
+    toast('設定結束月／日時，請先填寫「結束年度」（民國年）', 4000);
+    $('a_ey').focus();
+    return false;
+  }
+  if (sm && (+sm < 1 || +sm > 12)) { toast('起始月份須介於 1 ～ 12', 3500); $('a_sm').focus(); return false; }
+  if (em && (+em < 1 || +em > 12)) { toast('結束月份須介於 1 ～ 12', 3500); $('a_em').focus(); return false; }
+  if (sd && (+sd < 1 || +sd > 31)) { toast('起始日期須介於 1 ～ 31', 3500); $('a_sd').focus(); return false; }
+  if (ed && (+ed < 1 || +ed > 31)) { toast('結束日期須介於 1 ～ 31', 3500); $('a_ed').focus(); return false; }
+  if (sy && ey) {
+    const sBound = (+sy) * 10000 + (sm ? +sm : 1) * 100 + (sd ? +sd : 1);
+    const eBound = (+ey) * 10000 + (em ? +em : 12) * 100 + (ed ? +ed : 31);
+    if (sBound > eBound) {
+      toast('時間區間錯誤：「起始日期」不可大於「結束日期」', 4000);
+      $('a_sy').focus();
+      return false;
+    }
+  }
+  const minRaw = String($('a_min').value ?? '').trim(), maxRaw = String($('a_max').value ?? '').trim();
+  if (minRaw !== '' && maxRaw !== '') {
+    const minV = Number(minRaw), maxV = Number(maxRaw);
+    if (!Number.isNaN(minV) && !Number.isNaN(maxV) && minV > maxV) {
+      toast('金額範圍錯誤：「最低金額」不可大於「最高金額」', 4000);
+      $('a_min').focus();
+      return false;
+    }
+  }
+  if (getChecked('kwf').length === 0) {
+    toast('請至少勾選 1 個關鍵字「比對欄位」', 3800);
+    return false;
+  }
+  return true;
+}
+
+function getAnaParams(){
+  return {
+    start_year: $('a_sy').value, start_month: $('a_sm').value, start_day: $('a_sd').value,
+    end_year: $('a_ey').value, end_month: $('a_em').value, end_day: $('a_ed').value,
+    budgets: getChecked('ab'),
+    categories: getChecked('ac'),
+    payments: getChecked('ap'),
+    keywords: $('a_kw').value.trim(),
+    keyword_fields: getChecked('kwf'),
+    cat_kw_or: $('a_or').checked,
+    min_amount: $('a_min').value,
+    max_amount: $('a_max').value,
+    group_by: $('a_group').value,
+    report_name: activePresetName || '',
+  };
+}
+
+function applyAnaConfig(cfg={}){
+  $('a_sy').value = String(cfg.start_year ?? ''); $('a_sm').value = String(cfg.start_month ?? ''); $('a_sd').value = String(cfg.start_day ?? '');
+  $('a_ey').value = String(cfg.end_year ?? ''); $('a_em').value = String(cfg.end_month ?? ''); $('a_ed').value = String(cfg.end_day ?? '');
+  renderPillGroup('a_budgets', 'ab', OPTS.budget||[], cfg.budgets||[], 'budget');
+  renderPillGroup('a_categories', 'ac', OPTS.category||[], cfg.categories||[], 'category');
+  renderPillGroup('a_payments', 'ap', OPTS.payment||[], cfg.payments||[], 'payment');
+  $('a_kw').value = String(cfg.keywords ?? '');
+  const kwf = (Array.isArray(cfg.keyword_fields) && cfg.keyword_fields.length) ? cfg.keyword_fields : ['title','items','purpose','category'];
+  document.querySelectorAll('input[name="kwf"]').forEach(cb=>cb.checked=kwf.includes(cb.value));
+  $('a_or').checked = !!cfg.cat_kw_or;
+  $('a_min').value = String(cfg.min_amount ?? '');
+  $('a_max').value = String(cfg.max_amount ?? '');
+  $('a_group').value = cfg.group_by || 'budget';
+}
+
+function resetAna(){
+  activePresetName = null;
+  applyAnaConfig({group_by:'budget'});
+  renderPresets();
+  runAnalysis();
+}
+
+async function loadPresets(){
+  PRESETS = await api('/api/presets');
+  renderPresets();
+}
+function renderPresets(){
+  $('presetList').innerHTML = PRESETS.map(p=>`
+    <span class="pchip ${activePresetName===p.name?'active':''}" role="button" tabindex="0" onclick="usePreset(${p.id})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();usePreset(${p.id});}">
+      ${esc(p.name)}
+      <button type="button" class="pdel" title="刪除此方案" onclick="event.stopPropagation();delPreset(${p.id})">✕</button>
+    </span>`).join('') || '<span class="hint">尚無已儲存方案</span>';
+}
+function usePreset(id){
+  const p = PRESETS.find(x=>x.id===id); if (!p) return;
+  activePresetName = p.name;
+  applyAnaConfig(p.config||{});
+  renderPresets();
+  runAnalysis();
+}
+function openSavePreset(){
+  if (!validateAnaInputs()) return;
+  $('presetName').value = activePresetName || '';
+  $('presetDlg').showModal(); $('presetName').focus();
+}
+async function confirmSavePreset(){
+  const name = $('presetName').value.trim();
+  if (!name) { toast('請輸入方案名稱'); $('presetName').focus(); return; }
+  if (!validateAnaInputs()) return;
+  const exists = PRESETS.some(p => p.name === name);
+  if (exists && !confirm(`已存在同名方案「${name}」，確定要覆寫更新其統計條件嗎？`)) return;
+  const cfg = getAnaParams(); delete cfg.report_name;
+  PRESETS = await api('/api/presets', {action:'save', name, config:cfg});
+  activePresetName = name;
+  renderPresets(); $('presetDlg').close();
+  toast(exists ? `已更新常用統計方案：${name}` : `已儲存常用統計方案：${name}`);
+}
+async function delPreset(id){
+  const p = PRESETS.find(x=>x.id===id); if (!p) return;
+  if (!confirm(`確定刪除統計方案「${p.name}」？`)) return;
+  PRESETS = await api('/api/presets', {action:'delete', id});
+  if (activePresetName===p.name) activePresetName=null;
+  renderPresets();
+}
+async function restorePresets(){
+  PRESETS = await api('/api/presets', {action:'restore'});
+  renderPresets(); toast('已恢復系統預設統計方案');
+}
+
+async function runAnalysis(){
+  if (!validateAnaInputs()) return;
+  pickedGroup = null;
+  $('clearPickBtn').style.display='none';
+  $('btnRunAna').disabled = true;
+  try {
+    lastAna = await api('/api/analyze', getAnaParams());
+    renderAnaResult();
+  } finally {
+    $('btnRunAna').disabled = false;
+  }
+}
+
+function renderAnaResult(){
+  const res = lastAna; if (!res) return;
+  $('condBanner').innerHTML = `<strong>統計條件：</strong><span>${esc(res.condition_text)}</span>`;
+  $('k_cnt').textContent = `${fmt(res.summary.count)} 筆`;
+  $('k_tot').textContent = `${fmt(res.summary.total)} 元`;
+  $('k_avg').textContent = `${fmt(res.summary.avg)} 元`;
+  $('k_max').textContent = `${fmt(res.summary.max)} 元`;
+
+  const isItem = res.group_by === 'item';
+  $('grpTitle').textContent = `依「${res.group_label}」統計彙總（共 ${res.groups.length} 組）`;
+  $('grpHint').textContent = isItem ? '依品項明細合計金額排序' : '點選任一分組列可篩選下方明細';
+  $('grpHead').innerHTML = `<th>${esc(res.group_label)}</th><th style="width:90px">${isItem?'出現次數':'筆數'}</th>`
+    + (isItem ? '<th style="width:95px">累計數量</th>' : '')
+    + `<th style="width:130px">金額合計（元）</th><th style="width:76px">佔比</th><th style="width:clamp(140px,14vw,240px)">比例視覺圖</th>`;
+
+  const maxTot = Math.max(...res.groups.map(g=>g.total), 1);
+  $('grpBody').innerHTML = res.groups.map((g, idx)=>{
+    const w = Math.max(0, Math.min(100, Math.round(g.total / maxTot * 100)));
+    const cls = (!isItem && pickedGroup===g.key) ? 'grpRow picked' : (isItem ? '' : 'grpRow');
+    const interactive = isItem ? '' : `tabindex="0" onclick="pickGroupIdx(${idx})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();pickGroupIdx(${idx});}"`;
+    return `<tr class="${cls}" ${interactive}>
+      <td>${esc(g.key)}</td>
+      <td class="num">${fmt(g.count)}</td>
+      ${isItem ? `<td class="num">${fmt(g.qty)}</td>` : ''}
+      <td class="num" style="font-weight:600">${fmt(g.total)}</td>
+      <td class="num">${g.pct.toFixed(1)}%</td>
+      <td><div class="barTrack"><div class="barFill" style="width:${w}%"></div></div></td>
+    </tr>`;
+  }).join('') || `<tr><td colspan="${isItem?6:5}" class="hint" style="text-align:center;padding:18px">沒有符合條件的核銷資料</td></tr>`;
+
+  renderAnaDetails();
+}
+
+function recordGroupKey(r, gb){
+  if (gb==='budget') return r.budget || '（未填預算科目）';
+  if (gb==='payment') return r.payment_note || '（未填付款方式）';
+  if (gb==='category') return r.category || '（未分類）';
+  if (gb==='year') return r.year!=null ? `${r.year} 年` : '（未填年度）';
+  return (r.year!=null && r.month!=null) ? `${r.year}/${String(r.month).padStart(2,'0')}` : '（未填年月）';
+}
+function pickGroupIdx(idx){
+  const g = lastAna && lastAna.groups[idx]; if (!g) return;
+  pickedGroup = (pickedGroup === g.key) ? null : g.key;
+  $('clearPickBtn').style.display = pickedGroup ? 'inline-block' : 'none';
+  renderAnaResult();
+}
+function clearGroupPick(){ pickedGroup=null; $('clearPickBtn').style.display='none'; renderAnaResult(); }
+
+function renderAnaDetails(){
+  const res = lastAna; if (!res) return;
+  let rows = res.records;
+  if (pickedGroup && res.group_by !== 'item') {
+    rows = rows.filter(r => recordGroupKey(r, res.group_by) === pickedGroup);
+    $('detTitle').textContent = `符合條件之核銷明細 —「${pickedGroup}」（${rows.length} 筆）`;
+  } else {
+    $('detTitle').textContent = `符合條件之核銷明細（共 ${rows.length} 筆）`;
+  }
+  $('detBody').innerHTML = rows.map(r=>`<tr>
+    <td style="text-align:center"><span class="tag ser">${esc(r.serial_text)}</span></td>
+    <td style="text-align:center">${esc(r.date_text)}</td>
+    <td><div style="font-weight:600">${esc(r.title)}</div>${r.items_summary?`<div class="hint">${esc(r.items_summary)}</div>`:''}</td>
+    <td>${r.category?`<span class="tag cat">${esc(r.category)}</span>`:'<span class="hint">—</span>'}</td>
+    <td>${esc(r.budget||'—')}</td>
+    <td>${esc(r.payment_note||'—')}</td>
+    <td class="num" style="font-weight:600">${fmt(r.total)}</td>
+    <td class="detAct" style="text-align:center"><button type="button" class="sm" onclick="jumpToRec(${r.id})">檢視</button></td>
+  </tr>`).join('') || '<tr><td colspan="8" class="hint" style="text-align:center;padding:18px">沒有符合條件的核銷明細</td></tr>';
+}
+
+async function exportAnalysis(){
+  if (exportingAna) return;
+  if (!validateAnaInputs()) return;
+  exportingAna = true;
+  $('btnExportAna').disabled = true;
+  try {
+    const params = getAnaParams();
+    params.open = true;
+    const j = await api('/api/analyze/export', params);
+    if (j.opened) {
+      toast('已產生並開啟統計報表：\n' + j.path, 4500);
+    } else {
+      if (j.filename) await _blobDownload(`/api/out/${encodeURIComponent(j.filename)}`, j.filename);
+      const hint = j.revealed ? '（已於資料夾顯示並自動下載）' : '（未偵測到預設 Excel 軟體，已改為自動下載）';
+      toast(`已產生統計報表 ${hint}：\n${j.path}`, 6000);
+    }
+  } finally {
+    exportingAna = false;
+    $('btnExportAna').disabled = false;
+  }
+}
+
+/* ==================== 事件綁定與初始化 ==================== */
+document.addEventListener('input', e=>{
+  if (F.includes(e.target.id) && e.target.tagName!=='SELECT') setDirty(true);
+});
+$('anaFilterCard').addEventListener('input', clearActivePreset);
+$('anaFilterCard').addEventListener('change', clearActivePreset);
+$('dlgNew').addEventListener('keydown', e=>{ if (e.key==='Enter') { e.preventDefault(); dlgAdd(true); } });
+$('dlg').addEventListener('cancel', e=>{ e.preventDefault(); closeDlg(); });
+$('presetName').addEventListener('keydown', e=>{ if (e.key==='Enter') { e.preventDefault(); confirmSavePreset(); } });
+$('a_kw').addEventListener('keydown', e=>{ if (e.key==='Enter') { e.preventDefault(); runAnalysis(); } });
+document.addEventListener('keydown', e=>{
+  if ((e.ctrlKey || e.metaKey) && e.key && e.key.toLowerCase() === 's') {
+    e.preventDefault();
+    if ($('entryView').classList.contains('active')) saveRec();
+  } else if (e.key === 'Escape' && sideOpenMobile) {
+    closeMobileSide();
+  }
+});
+window.addEventListener('beforeunload', e=>{ if (dirty) { e.preventDefault(); e.returnValue=''; } });
+
+(async()=>{
+  syncSideUI();
+  syncActionButtons();
+  const info = await loadYears();
+  MAX = info.max_items; $('maxn').textContent = MAX; $('ver').textContent = 'v' + info.version;
+  await loadOptions();
+  await loadPresets();
+  renderAnaFilterPills(false);
+  newRecord();
+  load();
+})();
+</script>
+</body>
+</html>
